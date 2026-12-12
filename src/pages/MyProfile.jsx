@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth.jsx'
 import { styleFor } from '../lib/schools'
 import SchoolBadge from '../components/SchoolBadge.jsx'
-import ProfileFields, { EMPTY_PROFILE } from '../components/ProfileFields.jsx'
+import ProfileFields, { EMPTY_PROFILE, NUMBER_FIELDS, detailRows } from '../components/ProfileFields.jsx'
 
 const STATUS_TEXT = {
   pending: 'Waiting for approval by your school',
@@ -46,7 +46,7 @@ export default function MyProfile() {
     setMsg(null)
     const patch = {}
     for (const k of Object.keys(EMPTY_PROFILE)) patch[k] = form[k] === '' ? null : form[k]
-    patch.passing_year = Number(form.passing_year)
+    for (const k of NUMBER_FIELDS) if (patch[k] != null) patch[k] = Number(patch[k])
     const { data, error } = await supabase.from('alumni').update(patch).eq('id', record.id)
       .select('*, schools(name, slug)').single()
     if (error) { setMsg({ type: 'error', text: error.message }); return }
@@ -82,15 +82,9 @@ export default function MyProfile() {
         <>
           <dl className="details">
             <Row k="Email" v={record.email} />
-            <Row k="Passed out" v={record.passing_year} />
-            <Row k="Last class" v={record.last_class} />
-            <Row k="Stream" v={record.stream} />
-            <Row k="Mobile" v={record.phone} />
-            <Row k="City" v={record.current_city} />
-            <Row k="Doing now" v={record.occupation} />
-            <Row k="College / company" v={record.organisation} />
-            <Row k="Qualification" v={record.higher_education} />
+            {detailRows(record).map(([k, v]) => <Row key={k} k={k} v={v} />)}
             <Row k="LinkedIn" v={record.linkedin_url} />
+            <Row k="Instagram" v={record.instagram_url} />
           </dl>
           <button className="btn" onClick={() => setEditing(true)}>Edit my details</button>
         </>

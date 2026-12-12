@@ -36,28 +36,52 @@ create type public.alumni_status as enum ('pending', 'approved', 'rejected');
 
 create table public.alumni (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null unique references auth.users(id) on delete cascade,
+  -- null for alumni imported from an old list who have not signed in yet
+  user_id uuid unique references auth.users(id) on delete set null,
   school_id uuid not null references public.schools(id),
   full_name text not null check (length(trim(full_name)) between 2 and 120),
-  email text not null,
+  email text,
+  phone_country_code text default '91',
   phone text,
-  passing_year int not null check (passing_year between 1950 and 2100),
+  passing_year int check (passing_year between 1950 and 2100),
   last_class text,
   stream text,
+  country text default 'India',
   current_city text,
   occupation text,
-  organisation text,
-  higher_education text,
+  -- education after school
+  ug_college text,
+  ug_course text,
+  ug_start_year int,
+  ug_end_year int,
+  pg_college text,
+  pg_course text,
+  pg_start_year int,
+  pg_end_year int,
+  -- work
+  company text,
+  designation text,
+  industry text,
+  functional_area text,
+  skills text,
+  -- social
   linkedin_url text,
+  instagram_url text,
+  twitter_url text,
+  -- where the record came from
+  source text not null default 'registration' check (source in ('registration', 'import', 'admin')),
+  source_ref text,
   status public.alumni_status not null default 'pending',
   review_note text,
   reviewed_by uuid references auth.users(id) on delete set null,
   reviewed_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  unique (source, source_ref)
 );
 create index alumni_school_status_idx on public.alumni(school_id, status);
 create index alumni_school_year_idx on public.alumni(school_id, passing_year);
+create index alumni_email_idx on public.alumni(school_id, lower(email));
 create index alumni_reviewed_by_idx on public.alumni(reviewed_by);
 
 -- Helper functions (security definer so policies don't recurse)
@@ -102,9 +126,14 @@ create or replace function public.alumni_guard()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   new.updated_at := now();
-  new.user_id := old.user_id;
+  -- only approve_registration may link a login to an existing record
+  if coalesce(current_setting('app.linking_login', true), '') <> 'on' then
+    new.user_id := old.user_id;
+  end if;
   new.email := old.email;
   new.created_at := old.created_at;
+  new.source := old.source;
+  new.source_ref := old.source_ref;
   if not public.is_school_admin(old.school_id) then
     new.status := old.status;
     new.review_note := old.review_note;
@@ -128,6 +157,11 @@ end $$;
 create trigger alumni_guard before update on public.alumni
   for each row execute function public.alumni_guard();
 
+create or replace function public.clean(t text)
+returns text language sql immutable set search_path = '' as $$
+  select nullif(trim(t), '');
+$$;
+
 -- Create the alumni record from sign-up details (works even before email confirmation)
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = '' as $$
@@ -143,12 +177,17 @@ begin
     raise exception 'Unknown school';
   end if;
   insert into public.alumni (user_id, school_id, full_name, email, phone, passing_year,
-    last_class, stream, current_city, occupation, organisation, higher_education, linkedin_url)
-  values (new.id, v_school, trim(m->>'full_name'), new.email, nullif(trim(m->>'phone'), ''),
-    (m->>'passing_year')::int, nullif(m->>'last_class', ''), nullif(m->>'stream', ''),
-    nullif(trim(m->>'current_city'), ''), nullif(trim(m->>'occupation'), ''),
-    nullif(trim(m->>'organisation'), ''), nullif(trim(m->>'higher_education'), ''),
-    nullif(trim(m->>'linkedin_url'), ''));
+    last_class, stream, country, current_city, occupation,
+    ug_college, ug_course, ug_end_year, pg_college, pg_course, pg_end_year,
+    company, designation, industry, skills, linkedin_url, instagram_url)
+  values (new.id, v_school, trim(m->>'full_name'), new.email, public.clean(m->>'phone'),
+    (m->>'passing_year')::int, public.clean(m->>'last_class'), public.clean(m->>'stream'),
+    coalesce(public.clean(m->>'country'), 'India'), public.clean(m->>'current_city'),
+    public.clean(m->>'occupation'),
+    public.clean(m->>'ug_college'), public.clean(m->>'ug_course'), public.clean(m->>'ug_end_year')::int,
+    public.clean(m->>'pg_college'), public.clean(m->>'pg_course'), public.clean(m->>'pg_end_year')::int,
+    public.clean(m->>'company'), public.clean(m->>'designation'), public.clean(m->>'industry'),
+    public.clean(m->>'skills'), public.clean(m->>'linkedin_url'), public.clean(m->>'instagram_url'));
   return new;
 end $$;
 create trigger on_auth_user_created after insert on auth.users
@@ -202,6 +241,62 @@ language sql stable security definer set search_path = '' as $$
   order by a.created_at;
 $$;
 
+-- Approve a registration. If the person was already on an imported list for the same
+-- school (same email, not yet linked to a login), link their login to that record,
+-- fill it with anything new they entered, and drop the duplicate sign-up.
+create or replace function public.approve_registration(p_id uuid)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare
+  r public.alumni;
+  v_match uuid;
+  v_n int;
+begin
+  select * into r from public.alumni where id = p_id;
+  if r.id is null then raise exception 'Record not found'; end if;
+  if not public.is_school_admin(r.school_id) then raise exception 'Not allowed'; end if;
+
+  if r.user_id is not null and r.source = 'registration' and r.email is not null then
+    select count(*), min(a.id::text)::uuid into v_n, v_match
+    from public.alumni a
+    where a.school_id = r.school_id and a.user_id is null and a.id <> r.id
+      and lower(a.email) = lower(r.email);
+    if v_n = 1 then
+      delete from public.alumni where id = r.id;
+      perform set_config('app.linking_login', 'on', true);
+      update public.alumni a set
+        user_id = r.user_id,
+        full_name = r.full_name,
+        phone = coalesce(r.phone, a.phone),
+        passing_year = coalesce(r.passing_year, a.passing_year),
+        last_class = coalesce(r.last_class, a.last_class),
+        stream = coalesce(r.stream, a.stream),
+        country = coalesce(r.country, a.country),
+        current_city = coalesce(r.current_city, a.current_city),
+        occupation = coalesce(r.occupation, a.occupation),
+        ug_college = coalesce(r.ug_college, a.ug_college),
+        ug_course = coalesce(r.ug_course, a.ug_course),
+        ug_end_year = coalesce(r.ug_end_year, a.ug_end_year),
+        pg_college = coalesce(r.pg_college, a.pg_college),
+        pg_course = coalesce(r.pg_course, a.pg_course),
+        pg_end_year = coalesce(r.pg_end_year, a.pg_end_year),
+        company = coalesce(r.company, a.company),
+        designation = coalesce(r.designation, a.designation),
+        industry = coalesce(r.industry, a.industry),
+        skills = coalesce(r.skills, a.skills),
+        linkedin_url = coalesce(r.linkedin_url, a.linkedin_url),
+        instagram_url = coalesce(r.instagram_url, a.instagram_url),
+        status = 'approved',
+        review_note = null
+      where a.id = v_match;
+      perform set_config('app.linking_login', '', true);
+      return v_match;
+    end if;
+  end if;
+
+  update public.alumni set status = 'approved', review_note = null where id = r.id;
+  return r.id;
+end $$;
+
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
 revoke execute on function public.alumni_guard() from public, anon, authenticated;
 revoke execute on function public.grant_admin(text, text) from public, anon;
@@ -215,3 +310,5 @@ grant execute on function public.revoke_admin(uuid) to authenticated;
 grant execute on function public.list_admins() to authenticated;
 grant execute on function public.is_group_admin() to authenticated;
 grant execute on function public.is_school_admin(uuid) to authenticated;
+revoke execute on function public.approve_registration(uuid) from public, anon;
+grant execute on function public.approve_registration(uuid) to authenticated;

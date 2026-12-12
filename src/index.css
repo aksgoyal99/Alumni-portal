@@ -109,3 +109,5 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .admin-list li { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; padding: .5rem 0; border-bottom: 1px solid var(--line); }
 .admin-list li .linkish { margin-left: auto; }
 code { background: var(--bg); padding: .1rem .35rem; border-radius: 4px; }
+.tag { display: inline-block; margin-top: .2rem; padding: .05rem .5rem; border-radius: 999px; background: #fff4e0; color: var(--warn); font-size: .75rem; font-weight: 600; justify-self: start; }
+.tag.muted-tag { background: var(--line); color: var(--muted); }

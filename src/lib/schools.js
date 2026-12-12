@@ -9,8 +9,8 @@ export const SCHOOL_STYLE = {
 export const styleFor = (slug) => SCHOOL_STYLE[slug] || { accent: '#334155', initials: '•' }
 
 export const STREAMS = ['Science', 'Commerce', 'Arts / Humanities', 'Not applicable']
-export const LAST_CLASS = ['Class 12', 'Class 10', 'Other']
-export const OCCUPATIONS = ['Studying', 'Working', 'Own business', 'Other']
+export const LAST_CLASS = ['Class 12', 'Class 11', 'Class 10', 'Class 9 or below']
+export const OCCUPATIONS = ['Studying', 'Working', 'Own business', 'Preparing for exams', 'Other']
 
 export function passingYears() {
   const now = new Date().getFullYear()

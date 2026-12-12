@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth.jsx'
 import { useSchools } from '../lib/useSchools'
 import SchoolBadge from '../components/SchoolBadge.jsx'
+import { detailRows } from '../components/ProfileFields.jsx'
 
 const TABS = [
   { key: 'pending', label: 'Waiting for approval' },
@@ -63,7 +64,22 @@ export default function Admin() {
   )
   const years = [...new Set(scoped.map((r) => r.passing_year))].sort((a, b) => b - a)
 
+  // Sign-ups whose email matches someone already on an imported list (not yet linked to a login)
+  const importedByEmail = new Map()
+  for (const r of rows) if (!r.user_id && r.email) {
+    const k = `${r.school_id}|${r.email.toLowerCase()}`
+    importedByEmail.set(k, (importedByEmail.get(k) || 0) + 1)
+  }
+  const matchesImported = (r) => r.user_id && r.email && importedByEmail.get(`${r.school_id}|${r.email.toLowerCase()}`) === 1
+
   async function setStatus(r, status) {
+    if (status === 'approved') {
+      const { error } = await supabase.rpc('approve_registration', { p_id: r.id })
+      if (error) { setError(error.message); return }
+      setOpen(null)
+      load()
+      return
+    }
     let note = null
     if (status === 'rejected') {
       note = window.prompt('Reason (optional, the alumnus will see this):') ?? null
@@ -74,7 +90,9 @@ export default function Admin() {
   }
 
   function exportCsv() {
-    const cols = ['full_name', 'email', 'phone', 'passing_year', 'last_class', 'stream', 'current_city', 'occupation', 'organisation', 'higher_education', 'linkedin_url', 'status', 'created_at']
+    const cols = ['full_name', 'email', 'phone', 'passing_year', 'last_class', 'stream', 'current_city', 'country', 'occupation',
+      'ug_college', 'ug_course', 'ug_end_year', 'pg_college', 'pg_course', 'pg_end_year',
+      'company', 'designation', 'industry', 'functional_area', 'skills', 'linkedin_url', 'instagram_url', 'twitter_url', 'source', 'status', 'created_at']
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
     const lines = [['school', ...cols].join(',')]
     for (const r of visible) lines.push([esc(schoolById[r.school_id]?.name), ...cols.map((c) => esc(r[c]))].join(','))
@@ -130,7 +148,9 @@ export default function Admin() {
                 <SchoolBadge slug={schoolById[r.school_id]?.slug} size={34} />
                 <div className="who">
                   <b>{r.full_name}</b>
-                  <span className="muted small">Batch {r.passing_year}{r.stream ? ` · ${r.stream}` : ''}{r.current_city ? ` · ${r.current_city}` : ''}</span>
+                  <span className="muted small">{r.passing_year ? `Batch ${r.passing_year}` : 'Batch not given'}{r.stream ? ` · ${r.stream}` : ''}{r.current_city ? ` · ${r.current_city}` : ''}</span>
+                  {matchesImported(r) && <span className="tag">Already in old alumni list</span>}
+                  {r.source === 'import' && <span className="tag muted-tag">From old list{r.user_id ? ' · has logged in' : ''}</span>}
                 </div>
                 <span className="muted small when">{new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
               </button>
@@ -138,13 +158,11 @@ export default function Admin() {
                 <div className="alumni-detail">
                   <dl className="details">
                     <dt>School</dt><dd>{schoolById[r.school_id]?.name}</dd>
-                    <dt>Email</dt><dd><a href={`mailto:${r.email}`}>{r.email}</a></dd>
-                    <dt>Mobile</dt><dd>{r.phone ? <a href={`tel:${r.phone}`}>{r.phone}</a> : '—'}</dd>
-                    <dt>Last class</dt><dd>{r.last_class || '—'}</dd>
-                    <dt>Doing now</dt><dd>{r.occupation || '—'}</dd>
-                    <dt>College / company</dt><dd>{r.organisation || '—'}</dd>
-                    <dt>Qualification</dt><dd>{r.higher_education || '—'}</dd>
+                    <dt>Email</dt><dd>{r.email ? <a href={`mailto:${r.email}`}>{r.email}</a> : '—'}</dd>
+                    {detailRows(r).filter(([, v]) => v).map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}
                     <dt>LinkedIn</dt><dd>{r.linkedin_url ? <a href={r.linkedin_url} target="_blank" rel="noreferrer">Open</a> : '—'}</dd>
+                    {r.instagram_url && <><dt>Instagram</dt><dd><a href={r.instagram_url} target="_blank" rel="noreferrer">Open</a></dd></>}
+                    {matchesImported(r) && <><dt>Note</dt><dd>This email is already in the old alumni list. Approving will join the two into one record.</dd></>}
                     {r.review_note && <><dt>Note</dt><dd>{r.review_note}</dd></>}
                   </dl>
                   <div className="actions">
