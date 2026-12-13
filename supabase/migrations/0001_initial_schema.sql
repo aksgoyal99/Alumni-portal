@@ -181,7 +181,7 @@ begin
     ug_college, ug_course, ug_end_year, pg_college, pg_course, pg_end_year,
     company, designation, industry, skills, linkedin_url, instagram_url)
   values (new.id, v_school, trim(m->>'full_name'), new.email, public.clean(m->>'phone'),
-    (m->>'passing_year')::int, public.clean(m->>'last_class'), public.clean(m->>'stream'),
+    public.clean(m->>'passing_year')::int, public.clean(m->>'last_class'), public.clean(m->>'stream'),
     coalesce(public.clean(m->>'country'), 'India'), public.clean(m->>'current_city'),
     public.clean(m->>'occupation'),
     public.clean(m->>'ug_college'), public.clean(m->>'ug_course'), public.clean(m->>'ug_end_year')::int,
