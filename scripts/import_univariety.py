@@ -83,13 +83,14 @@ def main(path, slug, out):
             'twitter_url': pick('twitter') or pick('x.com'),
             'source': 'import', 'source_ref': 'univariety:' + sid, 'status': 'approved',
         }
-        vals = ['(select id from public.schools where slug = %s)' % q(slug)] + [q(row[k]) for k in cols[1:]]
-        values.append('(' + ', '.join(vals) + ')')
+        values.append('(' + ','.join(q(row[k]) for k in cols[1:]) + ')')
 
     with open(out, 'w') as f:
-        f.write('insert into public.alumni (%s) values\n' % ', '.join(cols))
+        f.write('insert into public.alumni (%s)\n' % ', '.join(cols))
+        f.write('select s.id, ' + ', '.join('v.status::public.alumni_status' if k == 'status' else 'v.' + k for k in cols[1:]) + ' from public.schools s, (values\n')
         f.write(',\n'.join(values))
-        f.write('\non conflict (source, source_ref) do nothing;\n')
+        f.write('\n) v(%s)\nwhere s.slug = %s\n' % (', '.join(cols[1:]), q(slug)))
+        f.write('on conflict (source, source_ref) do nothing;\n')
     print(f'{len(values)} alumni written to {out}')
 
 

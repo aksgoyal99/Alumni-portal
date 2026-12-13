@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth.jsx'
 import { styleFor } from '../lib/schools'
 import SchoolBadge from '../components/SchoolBadge.jsx'
+import ProfileExtras from '../components/ProfileExtras.jsx'
 import ProfileFields, { EMPTY_PROFILE, NUMBER_FIELDS, detailRows } from '../components/ProfileFields.jsx'
 
 const STATUS_TEXT = {
@@ -63,6 +64,8 @@ export default function MyProfile() {
           <h1>{record.full_name}</h1>
         </div>
       </div>
+      <div className="completion-bar"><span style={{ width: `${record.profile_completion ?? 0}%` }} /></div>
+      <p className="muted small">Profile {record.profile_completion ?? 0}% complete</p>
       <p><span className={`status ${record.status}`}>{STATUS_TEXT[record.status]}</span></p>
       {record.status === 'pending' && (
         <p className="muted">Your school's alumni team will check your details. You can still update them below.</p>
@@ -87,6 +90,7 @@ export default function MyProfile() {
             <Row k="Instagram" v={record.instagram_url} />
           </dl>
           <button className="btn" onClick={() => setEditing(true)}>Edit my details</button>
+          <ProfileExtras record={record} onSaved={(r) => setRecord({ ...record, ...r })} />
         </>
       )}
     </div>

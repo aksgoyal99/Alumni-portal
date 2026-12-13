@@ -19,3 +19,6 @@ export function useSchools() {
 
   return { schools, loading, error }
 }
+
+// Call after editing a school so the next page load picks up the change.
+export function clearSchoolsCache() { cache = null }
