@@ -5,7 +5,18 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# Single-page app: every school address (e.g. /dps-chandwada) is served by index.html
+# Old spelling of the Chhindwara address keeps working
+[[redirects]]
+  from = "/dps-chandwada"
+  to = "/dps-chhindwara"
+  status = 301
+
+[[redirects]]
+  from = "/dps-chandwada/*"
+  to = "/dps-chhindwara/:splat"
+  status = 301
+
+# Single-page app: every school address (e.g. /dps-chhindwara) is served by index.html
 [[redirects]]
   from = "/*"
   to = "/index.html"

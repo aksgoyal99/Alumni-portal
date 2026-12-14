@@ -1,10 +1,10 @@
 # Alumni portal
 
-One alumni portal for Riverdale Mahasamund, Riverdale Gondia, DPS Sambalpur and DPS Chandwada.
+One alumni portal for Riverdale Mahasamund, Riverdale Gondia, DPS Sambalpur and DPS Chhindwara.
 
 - `/` lists all four schools.
 - `/<school-slug>` is each school's own page, for linking from that school's website:
-  `/riverdale-mahasamund`, `/riverdale-gondia`, `/dps-sambalpur`, `/dps-chandwada`.
+  `/riverdale-mahasamund`, `/riverdale-gondia`, `/dps-sambalpur`, `/dps-chhindwara`.
 - `/<school-slug>/register` alumni registration. New registrations wait for approval.
 - `/me` an alumnus sees their status and edits their details.
 - `/admin` school admins approve or reject registrations for their own school; the group admin sees all four and manages admins.
