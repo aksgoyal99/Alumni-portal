@@ -34,7 +34,7 @@ export default function Layout() {
           <NavLink to="/memories">Memories</NavLink>
           <NavLink to="/mentoring">Mentoring</NavLink>
           <NavLink to="/businesses">Businesses</NavLink>
-          <NavLink to="/refer">Refer a student</NavLink>
+          <NavLink to="/refer">Admission query</NavLink>
           <NavLink to="/help">Help</NavLink>
         </nav>
       )}

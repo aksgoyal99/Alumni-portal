@@ -8,7 +8,6 @@ import { styleFor } from '../lib/schools'
 import NotFound from './NotFound.jsx'
 import { Avatar } from '../components/ui.jsx'
 import { EventCard, useEventCounts } from './member/Events.jsx'
-import { ReferralForm } from './member/Refer.jsx'
 import { fmtDate } from '../lib/util'
 
 export default function SchoolPage() {
@@ -118,12 +117,7 @@ export default function SchoolPage() {
         </section>
       )}
 
-      <div className="two-col">
-        <section>
-          <h2>Admissions enquiry</h2>
-          <p className="muted">Looking for a school for your child? Leave your details and the admissions office will call you.</p>
-          <ReferralForm schoolId={school.id} userId={user?.id} title="Send an enquiry" />
-        </section>
+      <div>
         <section>
           {school.google_review_url && (
             <div className="panel">

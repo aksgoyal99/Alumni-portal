@@ -99,7 +99,7 @@ export default function Feed() {
         <Link to="/messages" className="quick">Message the school</Link>
         <Link to="/memories" className="quick">Share old photos</Link>
         <Link to="/mentoring" className="quick">Guide students</Link>
-        <Link to="/refer" className="quick">Refer a student</Link>
+        <Link to="/refer" className="quick">Admission query</Link>
         <Link to="/businesses" className="quick">List your business</Link>
       </section>
     </div>

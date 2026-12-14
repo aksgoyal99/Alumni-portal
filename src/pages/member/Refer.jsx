@@ -4,8 +4,8 @@ import { useAuth } from '../../lib/auth.jsx'
 import { fmtDate } from '../../lib/util'
 import { Field, Msg } from '../../components/ui.jsx'
 
-// Used by members (/refer) and on public school pages as an admission enquiry form.
-export function ReferralForm({ schoolId, userId, title = 'Refer a student', onDone }) {
+// Admission query form for signed-in members (/refer).
+export function ReferralForm({ schoolId, userId, title = 'Student details', onDone }) {
   const blank = { student_name: '', parent_name: '', phone: '', email: '', class_applying: '', notes: '' }
   const [f, setF] = useState(blank)
   const [msg, setMsg] = useState(null)
@@ -42,12 +42,12 @@ export default function Refer() {
   return (
     <div className="two-col">
       <div>
-        <h1>Refer a student</h1>
-        <p className="muted">Know a family looking for a school? Send their details and the admissions team will contact them.</p>
+        <h1>School admission query</h1>
+        <p className="muted">Looking for admission for your own child, or know a family that is? Send the details and the school's admissions team will get in touch.</p>
         <ReferralForm schoolId={mySchoolId} userId={user.id} onDone={load} />
       </div>
       <div>
-        <h2>Your referrals</h2>
+        <h2>Your queries</h2>
         {mine.length === 0 ? <p className="muted">None yet.</p> : (
           <ul className="simple-list">
             {mine.map((r) => <li key={r.id}><b>{r.student_name}</b> <span className="muted small">{fmtDate(r.created_at)}</span> <span className="tag">{r.status}</span></li>)}
