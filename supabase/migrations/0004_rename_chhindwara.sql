@@ -3,3 +3,6 @@
 update public.schools
 set slug = 'dps-chhindwara', name = 'Delhi Public School, Chhindwara', city = 'Chhindwara', state = 'Madhya Pradesh'
 where slug = 'dps-chandwada';
+
+-- Official names of the two Riverdale schools.
+update public.schools set name = replace(name, 'Riverdale School,', 'Riverdale World School,') where name like 'Riverdale School,%';

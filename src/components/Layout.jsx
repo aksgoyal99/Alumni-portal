@@ -42,7 +42,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <footer className="footer">
-        Riverdale Mahasamund · Riverdale Gondia · DPS Sambalpur · DPS Chhindwara
+        Riverdale World School, Mahasamund · Riverdale World School, Gondia · Delhi Public School, Sambalpur · Delhi Public School, Chhindwara
       </footer>
     </div>
   )

@@ -1,6 +1,6 @@
 # Alumni portal
 
-One alumni portal for Riverdale Mahasamund, Riverdale Gondia, DPS Sambalpur and DPS Chhindwara.
+One alumni portal for Riverdale World School Mahasamund, Riverdale World School Gondia, Delhi Public School Sambalpur and Delhi Public School Chhindwara.
 
 - `/` lists all four schools.
 - `/<school-slug>` is each school's own page, for linking from that school's website:
