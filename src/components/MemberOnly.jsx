@@ -11,7 +11,7 @@ export default function MemberOnly({ children }) {
       <div className="panel narrow">
         <h1>Almost there</h1>
         {me?.status === 'pending'
-          ? <p>Your registration is waiting for your school's approval. Once approved, you can use the directory, events, jobs and more.</p>
+          ? <p>Your registration is on hold. Please contact your school's alumni office.</p>
           : <p>This part of the portal is for registered alumni.</p>}
         <Link className="btn" to="/me">Go to my profile</Link>
       </div>

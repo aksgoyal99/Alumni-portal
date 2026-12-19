@@ -38,7 +38,7 @@ export default function Register() {
     })
     setBusy(false)
     if (error) { setError(friendly(error.message)); return }
-    if (data.session) navigate('/me')
+    if (data.session) navigate('/home')
     else setCheckEmail(true)
   }
 
@@ -47,7 +47,7 @@ export default function Register() {
       <div className="panel narrow">
         <h1>Almost done</h1>
         <p>We have sent a confirmation link to <b>{email}</b>. Open it to confirm your email.</p>
-        <p>After that, the {school.name} alumni team will review and approve your registration.</p>
+        <p>After that, sign in and you are part of the {school.name} alumni network.</p>
       </div>
     )
   }

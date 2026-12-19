@@ -8,9 +8,9 @@ import ProfileExtras from '../components/ProfileExtras.jsx'
 import ProfileFields, { EMPTY_PROFILE, NUMBER_FIELDS, detailRows } from '../components/ProfileFields.jsx'
 
 const STATUS_TEXT = {
-  pending: 'Waiting for approval by your school',
-  approved: 'Approved',
-  rejected: 'Not approved',
+  pending: 'On hold. Please contact your school',
+  approved: 'Member',
+  rejected: 'Not a member',
 }
 
 export default function MyProfile() {
@@ -68,7 +68,7 @@ export default function MyProfile() {
       <p className="muted small">Profile {record.profile_completion ?? 0}% complete</p>
       <p><span className={`status ${record.status}`}>{STATUS_TEXT[record.status]}</span></p>
       {record.status === 'pending' && (
-        <p className="muted">Your school's alumni team will check your details. You can still update them below.</p>
+        <p className="muted">Your school's alumni team has put this registration on hold. You can still update your details below.</p>
       )}
       {record.status === 'rejected' && record.review_note && <p className="muted">Note from school: {record.review_note}</p>}
       {msg && <p className={msg.type}>{msg.text}</p>}

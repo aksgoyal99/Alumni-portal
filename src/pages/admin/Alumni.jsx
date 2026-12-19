@@ -7,9 +7,9 @@ import { useAdmin } from './AdminShell.jsx'
 import { downloadCsv, fmtDate, mailLink, waLink } from '../../lib/util'
 
 const TABS = [
-  { key: 'pending', label: 'Waiting for approval' },
-  { key: 'approved', label: 'Approved' },
-  { key: 'rejected', label: 'Rejected' },
+  { key: 'approved', label: 'Alumni' },
+  { key: 'pending', label: 'On hold' },
+  { key: 'rejected', label: 'Removed' },
 ]
 
 export default function AdminAlumni() {
@@ -17,7 +17,7 @@ export default function AdminAlumni() {
   const { schoolId, schools, setSchoolId } = useAdmin()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
-  const [tab, setTab] = useState('pending')
+  const [tab, setTab] = useState('approved')
   const schoolFilter = schoolId || 'all'
   const [login, setLogin] = useState('')
   const [complete, setComplete] = useState('')
@@ -158,16 +158,17 @@ export default function AdminAlumni() {
                     {detailRows(r).filter(([, v]) => v).map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}
                     <dt>LinkedIn</dt><dd>{r.linkedin_url ? <a href={r.linkedin_url} target="_blank" rel="noreferrer">Open</a> : '—'}</dd>
                     {r.instagram_url && <><dt>Instagram</dt><dd><a href={r.instagram_url} target="_blank" rel="noreferrer">Open</a></dd></>}
-                    {matchesImported(r) && <><dt>Note</dt><dd>This email is already in the old alumni list. Approving will join the two into one record.</dd></>}
+                    {matchesImported(r) && <><dt>Note</dt><dd>This person is also in the old alumni list under the same email. Join the two so they show as one record.</dd></>}
                     {r.review_note && <><dt>Note</dt><dd>{r.review_note}</dd></>}
                     <dt>Profile</dt><dd>{r.profile_completion ?? 0}% complete</dd>
                     <dt>Invited</dt><dd>{r.invited_at ? `${fmtDate(r.invited_at)} (${r.invite_count}×)` : 'Not yet'}</dd>
                     <dt>Last seen</dt><dd>{r.last_seen_at ? fmtDate(r.last_seen_at) : r.user_id ? '—' : 'Has not logged in'}</dd>
                   </dl>
                   <div className="actions">
-                    {r.status !== 'approved' && <button className="btn" onClick={() => setStatus(r, 'approved')}>Approve</button>}
-                    {r.status !== 'rejected' && <button className="btn danger" onClick={() => setStatus(r, 'rejected')}>Reject</button>}
-                    {r.status !== 'pending' && <button className="btn ghost" onClick={() => setStatus(r, 'pending')}>Move back to waiting</button>}
+                    {r.status !== 'approved' && <button className="btn" onClick={() => setStatus(r, 'approved')}>{r.status === 'rejected' ? 'Let back in' : 'Approve'}</button>}
+                    {r.status === 'approved' && matchesImported(r) && <button className="btn" onClick={() => setStatus(r, 'approved')}>Join with old record</button>}
+                    {r.status !== 'rejected' && <button className="btn danger" onClick={() => setStatus(r, 'rejected')}>{r.status === 'approved' ? 'Remove from network' : 'Reject'}</button>}
+                    {r.status !== 'pending' && <button className="btn ghost" onClick={() => setStatus(r, 'pending')}>Put on hold</button>}
                     {r.status === 'approved' && <button className="btn ghost" onClick={() => toggleNotable(r)}>{r.is_notable ? 'Remove notable' : 'Mark notable'}</button>}
                   </div>
                   {r.status === 'approved' && !r.user_id && (
@@ -197,7 +198,7 @@ function SchoolSummary({ schools, rows, onPick }) {
           <button key={s.id} className="summary-card" onClick={() => onPick(s.id)}>
             <SchoolBadge slug={s.slug} size={30} />
             <span className="name">{s.name}</span>
-            <span className="nums"><b>{a}</b> approved · <b className={p ? 'warn' : ''}>{p}</b> waiting</span>
+            <span className="nums"><b>{a}</b> alumni{p ? <> · <b className="warn">{p}</b> on hold</> : null}</span>
           </button>
         )
       })}

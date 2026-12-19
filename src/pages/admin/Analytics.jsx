@@ -16,9 +16,9 @@ export default function Analytics() {
   return (
     <div>
       <div className="stats">
-        <Stat n={d.total} label="Approved alumni" />
+        <Stat n={d.total} label="Alumni" />
         <Stat n={d.with_login} label="Have logged in" />
-        <Stat n={d.pending} label="Waiting for approval" />
+        <Stat n={d.pending} label="On hold" />
         <Stat n={d.studying} label="Studying" />
         <Stat n={d.working} label="Working" />
         <Stat n={d.founders} label="Founders / business owners" />
