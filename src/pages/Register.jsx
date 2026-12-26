@@ -42,7 +42,7 @@ export default function Register() {
     if (data.session) { navigate('/home'); return }
     // With email confirmation on, an email that already has an account comes back with no identities
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-      setError('This email is already registered. Please sign in instead.')
+      setError(ALREADY)
       return
     }
     setCheckEmail(true)
@@ -104,8 +104,10 @@ export default function Register() {
   )
 }
 
+const ALREADY = 'This email is already registered. Please sign in, or tap "Forgot password?" on the sign-in page to set a new password.'
+
 function friendly(msg) {
-  if (/already registered/i.test(msg)) return 'This email is already registered. Please sign in instead.'
+  if (/already (been )?registered/i.test(msg)) return ALREADY
   if (/security purposes|only request this after/i.test(msg)) return 'Please wait a minute before asking for another email.'
   if (/rate limit/i.test(msg)) return 'Too many attempts right now. Please try again in a little while.'
   return msg
