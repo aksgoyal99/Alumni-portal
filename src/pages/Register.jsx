@@ -19,6 +19,7 @@ export default function Register() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [checkEmail, setCheckEmail] = useState(false)
+  const [resent, setResent] = useState(null)
 
   if (loading) return <p className="muted">Loading…</p>
   if (!school) return <NotFound />
@@ -38,16 +39,36 @@ export default function Register() {
     })
     setBusy(false)
     if (error) { setError(friendly(error.message)); return }
-    if (data.session) navigate('/home')
-    else setCheckEmail(true)
+    if (data.session) { navigate('/home'); return }
+    // With email confirmation on, an email that already has an account comes back with no identities
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      setError('This email is already registered. Please sign in instead.')
+      return
+    }
+    setCheckEmail(true)
+  }
+
+  async function resend() {
+    setResent('Sending…')
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: email.trim(),
+      options: { emailRedirectTo: `${window.location.origin}/me` },
+    })
+    setResent(error ? friendly(error.message) : 'Sent again. Please check your inbox.')
   }
 
   if (checkEmail) {
     return (
       <div className="panel narrow">
         <h1>Almost done</h1>
-        <p>We have sent a confirmation link to <b>{email}</b>. Open it to confirm your email.</p>
-        <p>After that, sign in and you are part of the {school.name} alumni network.</p>
+        <p>We have sent a confirmation link to <b>{email}</b>. Open that email and tap the link to finish your registration.</p>
+        <p>After that you are part of the {school.name} alumni network.</p>
+        <p className="small">No email after a few minutes? Look in your Spam or Promotions folder, or{' '}
+          <button type="button" className="linkish" onClick={resend}>send the link again</button>.
+        </p>
+        {resent && <p className="small">{resent}</p>}
+        <p className="small">Already confirmed? <Link to={`/login?school=${slug}`}>Sign in</Link></p>
       </div>
     )
   }
@@ -85,6 +106,7 @@ export default function Register() {
 
 function friendly(msg) {
   if (/already registered/i.test(msg)) return 'This email is already registered. Please sign in instead.'
+  if (/security purposes|only request this after/i.test(msg)) return 'Please wait a minute before asking for another email.'
   if (/rate limit/i.test(msg)) return 'Too many attempts right now. Please try again in a little while.'
   return msg
 }
